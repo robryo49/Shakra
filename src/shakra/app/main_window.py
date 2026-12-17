@@ -1,6 +1,6 @@
 from PyQt6.QtWidgets import QMainWindow, QStackedWidget
 
-from .screens import *
+from .pages import *
 
 
 class MainWindow(QMainWindow):
@@ -10,29 +10,29 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Shakra")
         self.setMinimumSize(1080, 720)
 
-        self._screens = QStackedWidget()
-        self.setCentralWidget(self._screens)
+        self._pages = QStackedWidget()
+        self.setCentralWidget(self._pages)
 
-        self._home_screen = HomeScreen()
-        self._generation_screen = GenerationScreen()
-        self._region_editor_screen = RegionEditorScreen()
-        self._world_editor_screen = WorldEditorScreen()
+        self._home_page = HomePage()
+        self._generation_page = GenerationPage()
+        self._region_editor_page = RegionEditorPage()
+        self._world_editor_page = WorldEditorPage()
 
-        self._screens.addWidget(self._home_screen)
-        self._screens.addWidget(self._generation_screen)
-        self._screens.addWidget(self._region_editor_screen)
-        self._screens.addWidget(self._world_editor_screen)
+        self._pages.addWidget(self._home_page)
+        self._pages.addWidget(self._generation_page)
+        self._pages.addWidget(self._region_editor_page)
+        self._pages.addWidget(self._world_editor_page)
 
-        self.open_home_screen()
+        self.open_home_page()
 
-    def open_home_screen(self) -> None:
-        self._screens.setCurrentWidget(self._home_screen)
+    def open_home_page(self) -> None:
+        self._pages.setCurrentWidget(self._home_page)
 
-    def open_generation_screen(self) -> None:
-        self._screens.setCurrentWidget(self._generation_screen)
+    def open_generation_page(self) -> None:
+        self._pages.setCurrentWidget(self._generation_page)
 
-    def open_region_editor_screen(self) -> None:
-        self._screens.setCurrentWidget(self._region_editor_screen)
+    def open_region_editor_page(self) -> None:
+        self._pages.setCurrentWidget(self._region_editor_page)
 
-    def open_world_editor_screen(self) -> None:
-        self._screens.setCurrentWidget(self._world_editor_screen)
+    def open_world_editor_page(self) -> None:
+        self._pages.setCurrentWidget(self._world_editor_page)
