@@ -1,0 +1,16 @@
+{
+  "bg": "#0b120c",
+  "surface": "#162417",
+  "surface_hover": "#213522",
+  "border": "#050906",
+  "text": "#e7f0e4",
+  "muted": "#a1b59c",
+  "placeholder": "#7d9379",
+  "accent": "#83c44d",
+  "accent_hover": "#a4de6b",
+  "accent_pressed": "#6aa638",
+  "accent_text": "#0d170c",
+  "danger": "#c44542",
+  "warning": "#d1a847",
+  "success": "#58a64e"
+}
