@@ -21,5 +21,4 @@ def load_theme(name: str) -> str:
 
         for color, value in color_theme.items():
             qss_theme = qss_theme.replace(f"@{color}", value)
-    print(qss_theme)
     return qss_theme
