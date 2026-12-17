@@ -22,6 +22,9 @@ class Campaign:
     playable: bool = True
     mod_id: str | None = None
 
+    def __hash__(self) -> int:
+        return hash(self.id)
+
 
 MOD_ID_PATTERN = re.compile(r'"id"\s*:\s*"([^"]+)"')
 MOD_NAME_PATTERN = re.compile(r'"name"\s*:\s*"([^"]+)"')

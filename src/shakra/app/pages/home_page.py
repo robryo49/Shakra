@@ -2,11 +2,14 @@ from pathlib import Path
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QCursor
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QFrame, QHBoxLayout, QPushButton
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QFrame, QHBoxLayout, QPushButton, QLabel
 
-from shakra.resources import is_game_folder
+from shakra.resources.readers import Mod
 from ..widgets import QImageLabel, QCenteredLabel, QPathSelector
-from ...resources import find_game_folder
+from ...resources import (
+    find_game_folder, is_game_folder, find_options_file, find_game_local_mods_folder,
+    find_game_workshop_mods_folder, scan_mods
+)
 
 
 class HomePage(QWidget):
@@ -24,11 +27,18 @@ class HomePage(QWidget):
         self._path_selector.pathChanged.connect(self._path_set)
         self._layout.addWidget(self._path_selector, alignment=Qt.AlignmentFlag.AlignHCenter)
 
+        self._feedback_label = QLabel("No valid game installation detected, please set it manually")
+        self._feedback_label.setObjectName("feedback-label")
+        self._feedback_label.setFixedHeight(20)
+        self._layout.addWidget(self._feedback_label, alignment=Qt.AlignmentFlag.AlignHCenter)
+
         self._confirm_button = self._create_confirm_button()
         self._confirm_button.clicked.connect(lambda: self.gameFolderConfirmed.emit(self._path_selector.path()))
         self._layout.addWidget(self._confirm_button, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         QTimer.singleShot(0, self._autodetect_game_folder)
+
+        self._mods = []
 
 
     @staticmethod
@@ -73,6 +83,8 @@ class HomePage(QWidget):
 
         return button
 
+    def mods(self):
+        return self._mods
 
     def _autodetect_game_folder(self):
         path = find_game_folder()
@@ -82,11 +94,26 @@ class HomePage(QWidget):
 
         self._path_selector.set_path(path)
 
+    def _detect_mods(self, path: Path):
+        options_path = find_options_file(path)
+
+        local_mods_folder = find_game_local_mods_folder(path)
+        workshop_mods_folder = find_game_workshop_mods_folder(path)
+        self._mods = scan_mods(local_mods_folder, workshop_mods_folder, options_path)
+
     def _path_set(self, path: Path):
         if is_game_folder(path):
+            self._detect_mods(path)
+
             self._confirm_button.setEnabled(True)
             self._confirm_button.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+
+            enabled = len(list(mod for mod in self._mods if mod.enabled))
+            installed = len(self._mods)
+
+            self._feedback_label.setText(f"Game installation valid, {installed} mods installed ({enabled} enabled)")
         else:
             self._confirm_button.setEnabled(False)
             self._confirm_button.setCursor(QCursor(Qt.CursorShape.ArrowCursor))
+            self._feedback_label.setText("Selected folder isn't a valid game installation")
 

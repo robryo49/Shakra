@@ -21,11 +21,53 @@ QMainWindow, QDialog {
     background-color: @bg;
 }
 
+
+
 QFrame#frame {
     background-color: @surface;
-    border: 2px solid @border;
     border-radius: 20px;
 }
+
+QFrame#vertical-list-header{
+    background-color: @surface;
+    border-radius: 12px;
+    border-bottom-left-radius: 0px;
+    border-bottom-right-radius: 0px;
+}
+
+QFrame#vertical-list-row{
+    background-color: @surface_hover;
+    border-radius: 12px;
+}
+
+
+QScrollBar:vertical {
+    background-color: @surface_hover;
+    border-radius: 4px;
+    width: 16px;
+    margin-left: 8px;
+}
+QScrollBar::handle:vertical {
+    background-color: @muted;
+    border-radius: 4px;
+    width: 8px;
+}
+QScrollBar::add-line:vertical {
+    height: 0px;
+}
+QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+QWidget#vertical-list-scroll-area {
+    background-color: transparent;
+    border-radius: 12px;
+}
+QWidget#vertical-list-scroll-widget {
+    background-color: transparent;
+    border-radius: 12px;
+}
+
 
 QLabel#logo-label {
     font-family: "rodondo";
@@ -39,6 +81,47 @@ QLabel#text {
     font-weight: 400;
 }
 
+QLabel#feedback-label {
+    color: @placeholder;
+    font-size: 16px;
+    font-family: "Calibri Light";
+    font-weight: 500;
+}
+
+QLabel#row-label {
+    color: @muted;
+    font-size: 12px;
+    font-family: "Calibri Light";
+}
+
+QLabel#row-status-label {
+    font-size: 10px;
+    font-family: "Calibri Light";
+}
+
+QLabel#row-status-label[status="green"] {
+    color: @success;
+}
+QLabel#row-status-label[status="orange"] {
+    color: @warning;
+}
+QLabel#row-status-label[status="red"] {
+    color: @danger;
+}
+
+QLabel#vertical-list-header {
+    font-size: 32px;
+    font-family: "Rodondo";
+}
+QLabel#vertical-list-empty-label {
+    font-size: 16px;
+    font-family: "Calibri Light";
+    color: @muted;
+    text-align: center;
+    background-color: transparent;
+}
+
+
 QLineEdit#path-selector {
     background-color: transparent;
     border: none;
@@ -49,10 +132,11 @@ QLineEdit#path-selector {
     font-weight: 400;
 }
 
+
+
 QPushButton#button {
     background-color: @accent;
-    border: 2px solid @border;
-    border-radius: 16px;
+    border-radius: 12px;
 
     color: @accent_text;
     font-size: 16px;

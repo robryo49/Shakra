@@ -17,7 +17,7 @@ class QPathSelector(QFrame):
         self.setObjectName("frame")
 
         self._layout = QHBoxLayout(self)
-        self._layout.setContentsMargins(20, 4, 4, 4)
+        self._layout.setContentsMargins(20, 8, 8, 8)
 
         self._label = QLabel("Game Folder :")
         self._label.setObjectName("text")
@@ -33,7 +33,7 @@ class QPathSelector(QFrame):
         self._button = QPushButton("Change")
         self._button.setObjectName("button")
         self._button.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        self._button.setFixedSize(96, 52)
+        self._button.setFixedSize(96, 48)
         self._button.clicked.connect(self._change_path)
         self._layout.addWidget(self._button)
 

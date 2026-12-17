@@ -44,4 +44,4 @@ class MainWindow(QMainWindow):
 
     def _game_folder_confirmed(self, path: Path):
         self.open_generation_page()
-        self._generation_page.set_game_folder(path)
+        self._generation_page.set_mods(self._home_page.mods())

@@ -1,7 +1,7 @@
 {
-  "bg": "#0b0e0f",
-  "surface": "#161c1d",
-  "surface_hover": "#222a2c",
+  "bg": "#121213",
+  "surface": "#1f2223",
+  "surface_hover": "#272b2c",
   "border": "#030405",
   "text": "#e6eceb",
   "muted": "#9aa6a5",

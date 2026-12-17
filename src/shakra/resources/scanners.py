@@ -65,7 +65,7 @@ def scan_mod_for_campaigns(mod: Mod) -> list[Campaign]:
 
 
 def scan_vanilla_campaigns(mods: list[Mod]) -> list[Campaign]:
-    installed = {mod.id: mod for mod in mods}
+    enabled = {mod.id: mod for mod in mods if mod.enabled}
 
     campaigns = [
         Campaign("Survivor", "The Survivor"),
@@ -74,8 +74,8 @@ def scan_vanilla_campaigns(mods: list[Mod]) -> list[Campaign]:
         Campaign("Night", "Nightcat", False),
     ]
 
-    if "moreslugcats" in installed:
-        playable = installed["moreslugcats"].enabled
+    if "moreslugcats" in enabled:
+        playable = enabled["moreslugcats"].enabled
         campaigns.append(Campaign("Gourmand", "The Gourmand", playable, "moreslugcats"))
         campaigns.append(Campaign("Artificer", "The Artificer", playable, "moreslugcats"))
         campaigns.append(Campaign("Rivulet", "The Rivulet", playable, "moreslugcats"))
@@ -83,8 +83,8 @@ def scan_vanilla_campaigns(mods: list[Mod]) -> list[Campaign]:
         campaigns.append(Campaign("Saint", "The Saint", playable, "moreslugcats"))
         campaigns.append(Campaign("Inv", "Inv", False, "moreslugcats"))
 
-    if "watcher" in installed:
-        campaigns.append(Campaign("Watcher", "The Watcher", installed["watcher"].enabled, "watcher"))
+    if "watcher" in enabled:
+        campaigns.append(Campaign("Watcher", "The Watcher", enabled["watcher"].enabled, "watcher"))
 
     return campaigns
 
