@@ -1,6 +1,7 @@
 from PyQt6.QtWidgets import QMainWindow, QStackedWidget
 
-from .pages import *
+from .pages import HomePage, CampaignSelectionPage, GenerationPage, RegionEditorPage, WorldEditorPage
+
 
 
 class MainWindow(QMainWindow):
@@ -14,6 +15,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self._pages)
 
         self._home_page = HomePage()
+        self._campaign_selection_page = CampaignSelectionPage()
         self._generation_page = GenerationPage()
         self._region_editor_page = RegionEditorPage()
         self._world_editor_page = WorldEditorPage()
@@ -27,6 +29,9 @@ class MainWindow(QMainWindow):
 
     def open_home_page(self) -> None:
         self._pages.setCurrentWidget(self._home_page)
+
+    def open_campaign_selection_page(self) -> None:
+        self._pages.setCurrentWidget(self._campaign_selection_page)
 
     def open_generation_page(self) -> None:
         self._pages.setCurrentWidget(self._generation_page)

@@ -21,3 +21,51 @@ QMainWindow, QDialog {
     background-color: @bg;
 }
 
+QFrame#frame {
+    background-color: @surface;
+    border: 2px solid @border;
+    border-radius: 20px;
+}
+
+QLabel#logo-label {
+    font-family: "rodondo";
+    font-size: 96px;
+}
+
+QLabel#text {
+    color: @text;
+    font-size: 16px;
+    font-family: "Calibri Light";
+    font-weight: 400;
+}
+
+QLineEdit#path-selector {
+    background-color: transparent;
+    border: none;
+
+    color: @placeholder;
+    font-size: 18px;
+    font-family: "Calibri Light";
+    font-weight: 400;
+}
+
+QPushButton#button {
+    background-color: @accent;
+    border: 2px solid @border;
+    border-radius: 16px;
+
+    color: @accent_text;
+    font-size: 16px;
+    font-family: "Calibri Light";
+}
+
+QPushButton#button:hover {
+    background-color: @accent_hover;
+}
+QPushButton#button:pressed {
+    background-color: @accent_pressed;
+}
+QPushButton#button:disabled {
+    background-color: @surface_hover;
+}
+

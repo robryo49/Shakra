@@ -1,11 +1,9 @@
-from typing import Literal
-
-from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QFontDatabase
+from PyQt6.QtWidgets import QApplication
 
+from ..resources import FONTS_DIR
 from .main_window import MainWindow
-from .theme import load_theme
-from shakra.resources.paths import FONTS_DIR
+from .theme import load_theme, Theme
 
 
 class App(QApplication):
@@ -14,11 +12,11 @@ class App(QApplication):
 
         QFontDatabase.addApplicationFont(str(FONTS_DIR / "Rodondo.otf"))
 
-        self.set_theme("bellhart")
+        self.set_theme("greymoor")
 
         self.window = MainWindow()
         self.window.show()
 
-    def set_theme(self, name: Literal["bellhart"]):
+    def set_theme(self, name: Theme):
         self.setStyleSheet(load_theme(name))
 
