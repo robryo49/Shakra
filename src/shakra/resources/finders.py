@@ -5,6 +5,7 @@ from typing import Optional, Callable
 
 RAIN_WORLD_APP_ID = "312520"
 
+
 def is_folder(path: Path):
     return path.is_dir()
 
@@ -33,7 +34,7 @@ def _steam_roots_candidates() -> list[Path]:
         home / ".var" / "app" / "com.valvesoftware.Steam" / ".local" / "share" / "Steam",
         home / "snap" / "steam" / "common" / ".local" / "share" / "Steam",
         home / "Library" / "Application Support" / "Steam",
-    ]
+        ]
     for variable in ("ProgramFiles(x86)", "ProgramFiles"):
         program_files = os.environ.get(variable)
         if program_files:

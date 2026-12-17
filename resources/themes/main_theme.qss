@@ -1,0 +1,23 @@
+/*
+colors:
+bg
+surface
+surface_hover
+border
+text
+muted
+placeholder
+accent
+accent_hover
+accent_pressed
+accent_text
+danger
+warning
+success
+
+*/
+
+QMainWindow, QDialog {
+    background-color: @bg;
+}
+

@@ -1,0 +1,3 @@
+from .paths import THEMES_DIR, FONTS_DIR, ASSETS_DIR, RESOURCES_DIR, ROOT_DIR
+
+
