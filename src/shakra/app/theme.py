@@ -7,12 +7,31 @@ from shakra.resources.paths import THEMES_DIR
 
 Theme = Literal[
     "bellhart",
+    "bilewater",
     "citadel",
     "coral_reef",
-    "deep_deocks",
+    "deep_docks",
+    "greymoor",
     "moss_grotto",
     "the_abyss"
 ]
+
+
+class Colors:
+    bg = "#110c0a"
+    surface = "#201714"
+    surface_hover = "#30231e"
+    border = "#070504"
+    text = "#f2e9df"
+    muted = "#b8a594"
+    placeholder = "#8c7969"
+    accent = "#d99b56"
+    accent_hover = "#ebb778"
+    accent_pressed = "#b37939"
+    accent_text = "#170e07"
+    danger = "#c94446"
+    warning = "#dca647"
+    success = "#58995b"
 
 
 def load_color_theme(name: str) -> dict[str, str]:
@@ -32,4 +51,6 @@ def load_theme(name: str) -> str:
 
         for color, value in sorted(color_theme.items(), key=lambda c: len(c[0]), reverse=True):
             qss_theme = qss_theme.replace(f"@{color}", value)
+            setattr(Colors, color, value)
+
     return qss_theme
