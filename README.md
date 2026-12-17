@@ -27,7 +27,7 @@ Shakra is in early development. Version 1.0 will come when every planned feature
 - [x] Detect the Rain World installation automatically
 - [x] Choose the game folder by hand
 - [x] Detect installed and enabled mods
-- [ ] Detect vanilla and modded campaigns
+- [x] Detect vanilla and modded campaigns
 
 ### Region maps
 

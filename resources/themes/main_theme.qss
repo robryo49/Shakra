@@ -37,15 +37,17 @@ QFrame#vertical-list-header{
 
 QFrame#vertical-list-row{
     background-color: @surface_hover;
-    border-radius: 12px;
+    border-radius: 8px;
 }
 
 
 QScrollBar:vertical {
     background-color: @surface_hover;
     border-radius: 4px;
-    width: 16px;
-    margin-left: 8px;
+    width: 12px;
+    margin-right: 4px;
+    margin-top: 8px;
+    margin-bottom: 8px;
 }
 QScrollBar::handle:vertical {
     background-color: @muted;
@@ -60,7 +62,7 @@ QScrollBar::sub-line:vertical {
 }
 
 QWidget#vertical-list-scroll-area {
-    background-color: transparent;
+    background-color: @bg;
     border-radius: 12px;
 }
 QWidget#vertical-list-scroll-widget {

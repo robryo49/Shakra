@@ -2,7 +2,10 @@ from dataclasses import dataclass
 from typing import Literal, Optional, Any
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QLabel, QWidget, QScrollArea
+
+from ..widgets import QCenteredLabel
 
 
 @dataclass
@@ -17,12 +20,12 @@ class QVerticalList(QFrame):
         self.setObjectName("frame")
 
         self._layout = QVBoxLayout(self)
-        self._layout.setSpacing(8)
         self._layout.setContentsMargins(8, 8, 8, 8)
 
-        self._header = QLabel(title)
+        self._header = QCenteredLabel(title)
         self._header.setObjectName("vertical-list-header")
-        self._header.setFixedHeight(64)
+        self._header.setFont(QFont("Rodondo", 32))
+        self._header.center()
         self._layout.addWidget(self._header, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         self._scroll_area = QScrollArea()
@@ -39,8 +42,8 @@ class QVerticalList(QFrame):
         self._scroll_area.setWidgetResizable(True)
 
         self._list_layout = QVBoxLayout(self._list)
-        self._list_layout.setSpacing(8)
-        self._list_layout.setContentsMargins(0, 0, 0, 0)
+        self._list_layout.setSpacing(4)
+        self._list_layout.setContentsMargins(4, 4, 4, 4)
 
         self._list_layout.addStretch()
 
