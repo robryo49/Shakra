@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QCursor
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QFrame, QHBoxLayout, QPushButton
 
@@ -10,6 +10,8 @@ from ...resources import find_game_folder
 
 
 class HomePage(QWidget):
+    gameFolderConfirmed = pyqtSignal(Path, arguments=[])
+
     def __init__(self):
         super().__init__()
 
@@ -23,6 +25,7 @@ class HomePage(QWidget):
         self._layout.addWidget(self._path_selector, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         self._confirm_button = self._create_confirm_button()
+        self._confirm_button.clicked.connect(lambda: self.gameFolderConfirmed.emit(self._path_selector.path()))
         self._layout.addWidget(self._confirm_button, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         QTimer.singleShot(0, self._autodetect_game_folder)

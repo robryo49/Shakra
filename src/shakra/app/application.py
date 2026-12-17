@@ -12,7 +12,7 @@ class App(QApplication):
 
         QFontDatabase.addApplicationFont(str(FONTS_DIR / "Rodondo.otf"))
 
-        self.set_theme("greymoor")
+        self.set_theme("bellhart")
 
         self.window = MainWindow()
         self.window.show()
