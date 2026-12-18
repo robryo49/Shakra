@@ -32,8 +32,7 @@ def scan_mods(local_mods_folder: Path, workshop_folder: Path | None, options_fil
 def scan_mod_for_campaigns(mod: Mod) -> list[Campaign]:
     campaigns: list[Campaign] = []
     slugbase_path = mod.path / "slugbase"
-
-    if not slugbase_path.is_dir():
+    if not slugbase_path.is_dir() or not mod.enabled:
         return campaigns
 
     seen_ids: set[str] = set()
@@ -59,8 +58,7 @@ def scan_mod_for_campaigns(mod: Mod) -> list[Campaign]:
             if not isinstance(name, str) or not name:
                 name = campaign_id
 
-            campaigns.append(Campaign(campaign_id, name, mod.enabled, mod.id))
-
+            campaigns.append(Campaign(campaign_id, name, True, mod.id))
     return campaigns
 
 
