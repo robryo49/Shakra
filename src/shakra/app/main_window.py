@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import cast
 
 from PyQt6.QtWidgets import QMainWindow, QStackedWidget
 
@@ -17,6 +18,8 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self._pages)
 
         self._home_page = HomePage()
+        self._home_page.confirmButtonPressed.connect(self._home_page_confirm_button_pressed)
+
         self._generation_page = GenerationPage()
         self._region_editor_page = RegionEditorPage()
         self._world_editor_page = WorldEditorPage()
@@ -26,9 +29,8 @@ class MainWindow(QMainWindow):
         self._pages.addWidget(self._region_editor_page)
         self._pages.addWidget(self._world_editor_page)
 
-        self.open_home_page()
 
-        self._home_page.gameFolderConfirmed.connect(self._game_folder_confirmed)
+        self.open_home_page()
 
     def open_home_page(self) -> None:
         self._pages.setCurrentWidget(self._home_page)
@@ -42,6 +44,8 @@ class MainWindow(QMainWindow):
     def open_world_editor_page(self) -> None:
         self._pages.setCurrentWidget(self._world_editor_page)
 
-    def _game_folder_confirmed(self, path: Path):
+
+    def _home_page_confirm_button_pressed(self):
         self.open_generation_page()
-        self._generation_page.set_mods(self._home_page.mods())
+        self._generation_page.set_game_folder_path(cast(Path, self._home_page.get_game_folder_path()))
+        self._generation_page.set_mods(self._home_page.get_enabled_mods())

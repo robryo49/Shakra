@@ -3,6 +3,8 @@ colors:
 bg
 surface
 surface_hover
+surface_checked
+surface_clicked
 border
 text
 muted
@@ -36,7 +38,7 @@ QFrame#vertical-list-header{
 }
 
 QFrame#vertical-list-row{
-    background-color: @surface_hover;
+    background-color: @surface;
     border-radius: 8px;
 }
 
@@ -155,3 +157,17 @@ QPushButton#button:disabled {
     background-color: @surface_hover;
 }
 
+QPushButton#vertical-list-row {
+    background-color: @surface;
+    border-radius: 8px;
+}
+
+QPushButton#vertical-list-row:hover {
+    background-color: @surface_hover;
+}
+QPushButton#vertical-list-row:checked {
+    background-color: @surface_checked;
+}
+QPushButton#vertical-list-row:pressed {
+    background-color: @surface_clicked;
+}

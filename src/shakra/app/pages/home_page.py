@@ -1,19 +1,20 @@
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Any
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QCursor
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QFrame, QHBoxLayout, QPushButton, QLabel, QSizePolicy, QFileDialog
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QFrame, QHBoxLayout, QPushButton, QLabel, QSizePolicy
 
 from ..widgets import QImageLabel, QCenteredLabel, QPathSelector
+from ...core import Mod
 from ...resources import (
-    find_game_folder, is_game_folder, is_options_file, find_options_file, find_game_local_mods_folder,
-    find_game_workshop_mods_folder, scan_mods
+    find_game_folder, is_game_folder, find_options_file,
+    discover_mods, discover_enabled_mods
 )
 
 
 class HomePage(QWidget):
-    gameFolderConfirmed = pyqtSignal(Path, arguments=[])
+    confirmButtonPressed = pyqtSignal(arguments=[])
 
     def __init__(self):
         super().__init__()
@@ -23,25 +24,39 @@ class HomePage(QWidget):
         self._logo_frame = self._create_logo_frame()
         self._layout.addWidget(self._logo_frame, alignment=Qt.AlignmentFlag.AlignHCenter)
 
-        self._path_selector = self._create_path_selector()
-        self._path_selector.pathChanged.connect(self._path_set)
-        self._layout.addWidget(self._path_selector, alignment=Qt.AlignmentFlag.AlignHCenter)
+        self._selectors = QVBoxLayout()
+        self._selectors.setSpacing(16)
+        self._layout.addLayout(self._selectors)
 
-        self._feedback_label = self._create_feedback_label()
-        self._layout.addWidget(self._feedback_label, alignment=Qt.AlignmentFlag.AlignHCenter)
+        self._game_folder_selector = self._create_path_selector("Game Folder")
+        self._game_folder_selector.pathChanged.connect(self._game_folder_changed)
+        self._selectors.addWidget(self._game_folder_selector, alignment=Qt.AlignmentFlag.AlignHCenter)
 
-        self._locate_options_file_button = self._create_locate_options_file_button()
-        self._locate_options_file_button.clicked.connect(self._ask_options_path)
-        self._layout.addWidget(self._locate_options_file_button, alignment=Qt.AlignmentFlag.AlignHCenter)
+        self._options_file_selector = self._create_path_selector("Options File")
+        self._options_file_selector.pathChanged.connect(self._game_folder_changed)
+        self._selectors.addWidget(self._options_file_selector, alignment=Qt.AlignmentFlag.AlignHCenter)
+
+        self._feedback_labels = QVBoxLayout()
+        self._feedback_labels.setSpacing(16)
+        self._layout.addLayout(self._feedback_labels)
+
+        self._game_folder_feedback_label = self._create_feedback_label()
+        self._feedback_labels.addWidget(self._game_folder_feedback_label, alignment=Qt.AlignmentFlag.AlignHCenter)
+        self._options_file_feedback_label = self._create_feedback_label()
+        self._feedback_labels.addWidget(self._options_file_feedback_label, alignment=Qt.AlignmentFlag.AlignHCenter)
+        self._mods_feedback_label = self._create_feedback_label()
+        self._feedback_labels.addWidget(self._mods_feedback_label, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         self._confirm_button = self._create_confirm_button()
-        self._confirm_button.clicked.connect(lambda: self.gameFolderConfirmed.emit(self._path_selector.path()))
+        self._confirm_button.clicked.connect(self.confirmButtonPressed)
         self._layout.addWidget(self._confirm_button, alignment=Qt.AlignmentFlag.AlignHCenter)
 
-        QTimer.singleShot(0, self._autodetect_game_folder)
+        self._game_folder: Optional[Path] = None
+        self._options_file: Optional[Path] = None
+        self._mods: dict[str, Mod] = {}
+        self._enabled_mods = {}
 
-        self._mods = []
-
+        QTimer.singleShot(0, self._on_startup)
 
     @staticmethod
     def _create_logo_frame() -> QFrame:
@@ -70,15 +85,15 @@ class HomePage(QWidget):
         return frame
 
     @staticmethod
-    def _create_path_selector() -> QPathSelector:
-        selector = QPathSelector()
+    def _create_path_selector(name: str) -> QPathSelector:
+        selector = QPathSelector(name)
         selector.setFixedWidth(946)
 
         return selector
 
     @staticmethod
-    def _create_feedback_label():
-        label = QLabel("No valid game installation detected, please set it manually")
+    def _create_feedback_label() -> QLabel:
+        label = QLabel()
         label.setObjectName("feedback-label")
         label.setMinimumWidth(500)
         label.setWordWrap(True)
@@ -88,70 +103,85 @@ class HomePage(QWidget):
         return label
 
     @staticmethod
-    def _create_locate_options_file_button() -> QPushButton:
-        button = QPushButton("Locate options file")
-        button.setObjectName("button")
-        button.setFixedSize(192, 32)
-        button.setHidden(True)
-        button.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-
-        return button
-
-    @staticmethod
     def _create_confirm_button() -> QPushButton:
         button = QPushButton("Confirm")
         button.setObjectName("button")
         button.setFixedSize(256, 64)
         button.setEnabled(False)
+        button.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
 
         return button
 
-    def mods(self):
+
+    def get_game_folder_path(self) -> Optional[Path]:
+        return self._game_folder
+
+    def get_options_file_path(self) -> Optional[Path]:
+        return self._options_file
+
+    def get_mods(self) -> dict[str, Mod]:
         return self._mods
 
-    def _autodetect_game_folder(self):
-        path = find_game_folder()
+    def get_enabled_mods(self) -> dict[Any, Any]:
+        return self._enabled_mods
 
-        if not path:
-            return
 
-        self._path_selector.set_path(path)
+    def _set_game_folder_feedback(self, text: str) -> None:
+        self._game_folder_feedback_label.setText(text)
 
-    def _detect_mods(self, path: Path, options_path: Optional[Path] = None):
-        options_path = options_path or find_options_file(path)
+    def _set_options_file_feedback(self, text: str) -> None:
+        self._options_file_feedback_label.setText(text)
 
-        self._locate_options_file_button.setHidden(bool(options_path))
+    def _set_mods_feedback(self, installed: int, enabled: int) -> None:
+        self._mods_feedback_label.setText(f"{installed} mods installed ({enabled} enabled)")
 
-        local_mods_folder = find_game_local_mods_folder(path)
-        workshop_mods_folder = find_game_workshop_mods_folder(path)
-        self._mods = scan_mods(local_mods_folder, workshop_mods_folder, options_path)
 
-        return 0 if options_path else 1
-
-    def _ask_options_path(self):
-        path = QFileDialog.getOpenFileName(self, "Locate the Rain World options file", str(self._path_selector.path()))[0]
-        if game_folder := self._path_selector.path():
-            self._path_set(game_folder, Path(path))
-
-    def _path_set(self, path: Path, options_path: Optional[Path] = None):
-        if is_game_folder(path):
-            self._detect_mods(path, options_path)
-
-            self._confirm_button.setEnabled(True)
-            self._confirm_button.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-
-            enabled = len(list(mod for mod in self._mods if mod.enabled))
-            installed = len(self._mods)
-
-            if is_options_file(path):
-                self._feedback_label.setText(f"Game installation valid, {installed} mods installed ({enabled} enabled)")
-                self._locate_options_file_button.setHidden(True)
-            else:
-                self._feedback_label.setText(f"Game installation valid, {installed} mods installed ({enabled} enabled) \n The options file wasn't found")
-                self._locate_options_file_button.setHidden(False)
-
+    def _find_game_folder(self) -> None:
+        if path := find_game_folder():
+            self._game_folder = path
+            self._game_folder_selector.set_path(path)
+            self._set_game_folder_feedback("Game folder detected automatically")
         else:
-            self._confirm_button.setEnabled(False)
-            self._confirm_button.setCursor(QCursor(Qt.CursorShape.ArrowCursor))
-            self._feedback_label.setText("Selected folder isn't a valid game installation")
+            self._set_game_folder_feedback("Game folder not detected, please set it manually")
+        self._update_confirm_button()
+        self._discover_installed_mods()
 
+    def _find_options_file(self) -> None:
+        if path := find_options_file():
+            self._options_file = path
+            self._options_file_selector.set_path(path)
+            self._set_options_file_feedback("Options file detected automatically")
+        else:
+            self._set_options_file_feedback("Options file not detected, please set it manually")
+        self._update_confirm_button()
+        self._discover_enabled_mods()
+
+
+    def _game_folder_changed(self, game_folder: Path):
+        self._game_folder = game_folder
+        self._discover_installed_mods()
+
+    def _options_file_changed(self, options_file: Path):
+        self._options_file = options_file
+        self._discover_enabled_mods()
+
+
+    def _update_confirm_button(self) -> None:
+        if not is_game_folder(self._game_folder):
+            self._confirm_button.setEnabled(False)
+        else:
+            self._confirm_button.setEnabled(True)
+
+
+    def _discover_installed_mods(self) -> None:
+        self._mods = discover_mods(self._game_folder)
+        self._set_mods_feedback(len(self._mods), 0)
+
+    def _discover_enabled_mods(self) -> None:
+        self._enabled_mods = discover_enabled_mods(self._mods, self._options_file)
+        self._set_mods_feedback(len(self._mods), len(self._enabled_mods))
+
+
+    def _on_startup(self) -> None:
+        self._find_game_folder()
+        self._find_options_file()

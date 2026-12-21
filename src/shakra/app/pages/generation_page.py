@@ -4,9 +4,9 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QWidget, QHBoxLayout, QFrame, QVBoxLayout, QPushButton
 
-from ..widgets.vertical_list import ListItemStatus
-from ...resources import scan_campaigns
-from ..widgets import QVerticalList
+from ..widgets import QVerticalList, QSelectableVerticalList, ListItemStatus
+from ...core import Mod, Campaign, Region
+from ...resources import discover_campaigns, discover_regions
 
 
 class GenerationPage(QWidget):
@@ -23,7 +23,10 @@ class GenerationPage(QWidget):
         self._frames_layout.setSpacing(spacing)
         self._layout.addLayout(self._frames_layout)
 
-        self._campaigns_list = QVerticalList("Campaigns", "No campaigns detected")
+        self._campaigns_list = QSelectableVerticalList("Campaigns", "No campaigns detected", {
+            "Generate Selected": (lambda i, s: len(s) >= 1, lambda s: print(s)),
+            "Generate All": (lambda i, s: len(i) > 0, lambda s: print(s))
+        })
         self._campaigns_list.setMaximumWidth(384)
         self._frames_layout.addWidget(self._campaigns_list)
 
@@ -53,12 +56,60 @@ class GenerationPage(QWidget):
         self._export_button.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self._buttons_layout.addWidget(self._export_button)
 
-    def set_mods(self, mods: list):
-        campaigns = scan_campaigns(mods)
+        self._game_folder: Path
+        self._mods: dict[str, Mod] = {}
+        self._regions: dict[str, Region] = {}
+        self._campaigns: dict[str, Campaign] = {}
 
-        for campaign in campaigns:
+    def set_game_folder_path(self, path: Path) -> None:
+        self._game_folder = path
+
+    def set_mods(self, mods: dict[str, Mod]):
+        self._mods = mods
+        self._discover_campaigns()
+        self._discover_regions()
+
+    def _discover_regions(self):
+        self._regions = discover_regions(self._campaigns, self._mods, self._game_folder)
+
+        for campaign_id, campaign in self._campaigns.items():
+            regions = campaign.region_ids
+            starting_room = campaign.starting_room
+
+            starting_region = starting_room.split("_")[0] if not starting_room.startswith("GATE") else None
+            if not starting_region:
+                for r in regions:
+                    if starting_room in self._regions[r].rooms:
+                        starting_region = r
+
+            if not starting_region:
+                continue
+
+            queue = [(starting_region, starting_room)]
+            visited = set()
+
+            while queue:
+                region_id, room = queue.pop(0)
+
+                if region_id in visited:
+                    continue
+
+                visited.add(region_id)
+                region = self._regions[region_id]
+
+                connected_regions = region.get_connected_regions(room, campaign)
+                for connected, room in connected_regions:
+                    queue.append((connected, room))
+
+            campaign.region_ids = list(visited)
+
+    def _discover_campaigns(self):
+        self._campaigns = discover_campaigns(self._mods)
+
+        self._campaigns_list.remove_all()
+        for campaign in self._campaigns.values():
             self._campaigns_list.add_item(
-                campaign, campaign.name + (" (Not Playable)" if not campaign.playable else ""),
-                ListItemStatus("Not generated", "red")
+                campaign, campaign.name + (" (not playable)" if not campaign.playable else ""),
+                ListItemStatus("Not Generated", "red")
             )
 

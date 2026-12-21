@@ -1,87 +1,77 @@
 import html
 import json
-import re
-
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import cast, Optional
+
+import json_repair
 
 
-@dataclass
-class Mod:
-    id: str
-    name: str
-    path: Path
-    source: Literal["workshop", "local"]
-    enabled: bool = False
-
-@dataclass
-class Campaign:
-    id: str
-    name: str
-    playable: bool = True
-    mod_id: str | None = None
-
-    def __hash__(self) -> int:
-        return hash(self.id)
+def read_json(text: str):
+    return cast(dict, json_repair.loads(text))
 
 
-MOD_ID_PATTERN = re.compile(r'"id"\s*:\s*"([^"]+)"')
-MOD_NAME_PATTERN = re.compile(r'"name"\s*:\s*"([^"]+)"')
+def is_modinfo_file(path: Path):
+    return path.is_file() and path.name == "modinfo.json"
 
-
-def read_mod_info(folder: Path) -> dict | None:
-    mod_info = folder / "modinfo.json"
-    if not mod_info.is_file():
-        return None
-    try:
-        text = mod_info.read_text(encoding="utf-8-sig")
-    except OSError:
-        return None
-
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        pass
-
-    id_match = MOD_ID_PATTERN.search(text)
-    if id_match is None:
-        return None
-    name_match = MOD_NAME_PATTERN.search(text)
-    return {
-        "id": id_match.group(1),
-        "name": name_match.group(1) if name_match else id_match.group(1)
-    }
-
-
-def read_campaign_info(path: Path) -> dict | None:
+def read_modinfo(path: Path) -> tuple[str, str]:
+    """
+    reads modinfo.json
+    :param path: path to "modifo.json"
+    :return: mod_id, mod_name
+    """
     try:
         text = path.read_text(encoding="utf-8-sig")
     except OSError:
-        return None
+        return path.parent.stem, path.parent.stem
 
     try:
-        data = json.loads(text)
-        if isinstance(data, dict):
-            return data
+        data = read_json(text)
+        mod_id = data["id"]
+        mod_name = data["name"]
+
+        return mod_id, mod_name
+
     except json.JSONDecodeError:
-        pass
-
-    id_match = MOD_ID_PATTERN.search(text)
-    if id_match is None:
-        return None
-    name_match = MOD_NAME_PATTERN.search(text)
-    return {
-        "id": id_match.group(1),
-        "name": name_match.group(1) if name_match else id_match.group(1),
-    }
+         return path.parent.stem, path.parent.stem
 
 
-def read_enabled_mods(options_file: Path | None) -> list[str]:
-    if options_file is None:
-        return []
+def is_slugbase_file(path: Path):
+    return path.is_file() and path.suffix == ".json"
+
+def read_slugbase_file(path: Path):
     try:
-        raw = html.unescape(options_file.read_text(encoding="utf-8-sig"))
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError:
+        return None, None, None, None, None, None
+
+    try:
+        data = read_json(text)
+        campaign_id: Optional[str] = data.get("id")
+        campaign_name: Optional[str] = data.get("name", campaign_id)
+        campaign_description: Optional[str] = data.get("description", None)
+
+        features = data.get("features", {})
+        start_room: Optional[str] = features.get("start_room", None)
+        world_state: Optional[str] = features.get("world_state", None)
+        story_regions: Optional[list[str]] = features.get("story_regions", [])
+
+        return campaign_id, campaign_name, campaign_description, start_room, world_state, story_regions
+
+    except json.JSONDecodeError:
+        return None, None, None, None, None, None
+
+
+def is_options_file(path: Path):
+    return path.is_file() and path.name == "options"
+
+def read_options_file(path: Path) -> list[str]:
+    """
+    reads options
+    :param path: path to "options"
+    :return: list of enabled mod ids
+    """
+    try:
+        raw = html.unescape(path.read_text(encoding="utf-8-sig"))
     except OSError:
         return []
 
@@ -96,4 +86,220 @@ def read_enabled_mods(options_file: Path | None) -> list[str]:
     if end == -1:
         end = len(raw)
 
-    return [mod_id for mod_id in raw[start:end].split("<optC>") if mod_id]
+    mod_ids = [mod_id for mod_id in raw[start:end].split("<optC>") if mod_id]
+
+    return mod_ids
+
+
+
+def read_region_properties_file(path: Path):
+    """
+    reads properties.txt
+    :param path: path to xx/properties.txt
+    :return: subregions: list[subregion name], broken_shelters: list[tuple[slugcat, room]]
+    """
+    if not path.exists():
+        path = path.parent / path.name.lower()
+
+    subregions: list[str] = []
+    broken_shelters: list[tuple[str, str]] = []
+
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError:
+        return subregions, broken_shelters
+    lines = text.splitlines()
+
+    for line in lines:
+        fields = line.split(": ")
+        property_name = fields[0]
+        if property_name == "Subregion":
+            subregions.append(fields[1])
+        elif property_name == "Broken Shelters":
+            broken_shelters.append((fields[1], fields[2]))
+
+    return subregions, broken_shelters
+
+def read_region_display_name_file(path: Path):
+    """
+    reads displayname.txt
+    :param path: path to xx/displayname.txt
+    :return: name: str
+    """
+    if not path.exists():
+        path = path.with_name(path.name.lower())
+
+    try:
+        return path.read_text(encoding="utf-8-sig").removesuffix("\n")
+    except OSError:
+        return path.parent.name
+
+def read_region_map_file(path: Path):
+    if not path.exists():
+        path = path.parent / path.name.lower()
+
+    rooms = {}
+    connections = []
+
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError:
+        return rooms, connections
+    lines = text.splitlines()
+
+    for line in lines:
+        fields = line.split(": ")
+        property_name = fields[0]
+        if property_name == "Connection":
+            connections.append(fields[1].split(","))
+        else:
+            rooms[property_name] = tuple(fields[1].split("><")[:6])
+    return rooms, connections
+
+def read_region_equivalences_file(path: Path) -> dict[str, str]:
+    result: dict[str, str] = {}
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError:
+        return result
+
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("//"):
+            continue
+        for entry in line.split(","):
+            entry = entry.strip()
+            if "-" not in entry:
+                continue
+            base, slugcat = entry.rsplit("-", 1)
+            result[slugcat.strip()] = base.strip().upper()
+    return result
+
+def read_region_meta_properties_file(path: Path, campaigns: list[str]) -> set[str]:
+    """
+    reads MetaProperties.txt
+    :param path: path to xx/MetaProperties.txt
+    :param campaigns: list of campaign ids to expand "all" and "X-" lines
+    :return: set of campaign ids the region is in
+    """
+    result: set[str] = set()
+
+    if not path.exists():
+        path = path.parent / path.name.lower()
+
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError:
+        return set(campaigns)
+
+    lookup = {c.lower(): c for c in campaigns}
+
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("//"):
+            continue
+
+        if " : " in line:
+            names, kind = line.split(" : ", 1)
+        else:
+            names, kind = "", line
+
+        kind = kind.strip().lower()
+        if kind not in ("story", "optional"):
+            continue
+
+        tokens = [n.strip() for n in names.split(",") if n.strip()]
+        excluded = {lookup.get(t[2:].strip().lower()) for t in tokens if t[:2].lower() == "x-"}
+        included = {lookup.get(t.lower()) for t in tokens if t[:2].lower() != "x-"}
+
+        selected = included if included else set(campaigns)
+        camp = {c for c in selected if c is not None} - {c for c in excluded if c is not None}
+        result |= camp
+
+    return result
+
+def read_region_world_file(path: Path) -> tuple[dict[str, tuple], list[tuple]]:
+    if not path.exists():
+        path = path.parent / path.name.lower()
+
+    rooms_connections = {}
+    conditional_links = []
+
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError:
+        return rooms_connections, conditional_links
+
+    lines = text.splitlines()
+
+    try:
+        start = lines.index("ROOMS")+1
+        end = lines.index("END ROOMS")
+
+        for i in range(start, end):
+            line = lines[i]
+            if not line.strip() or line.startswith("//"):
+                continue
+            if line.startswith("{"):
+                line = line.split("}")[-1]
+
+            fields = line.split(" : ")
+
+            room = fields[0]
+            connected_rooms = []  if len(fields) < 2 else fields[1].split(", ")
+            room_tags = [] if len(fields) < 3 else fields[2].split(", ")
+
+            rooms_connections[room] = (connected_rooms, room_tags)
+
+    except ValueError:
+        pass
+
+    try:
+        start = lines.index("CONDITIONAL LINKS")+1
+        end = lines.index("END CONDITIONAL LINKS")
+
+        for i in range(start, end):
+            line = lines[i]
+            if not line.strip() or line.startswith("//"):
+                continue
+
+            fields = line.split(" : ")
+            campaigns = fields[0].split(",")
+            conditional_links.append([campaigns, *fields[1:]])
+
+
+    except ValueError:
+        pass
+
+
+    return rooms_connections, conditional_links
+
+
+def is_world_state_file(path: Path):
+    return path.is_file() and path.suffix == ".json" and path.parent.name.lower() == "timelines"
+
+def read_world_state_file(path: Path) -> tuple[Optional[str], list[Optional[str]]]:
+    """
+    reads a SlugBase timeline file (slugbase/timelines/xx.json)
+    :param path: path to the timeline json file
+    :return: timeline id, base timeline ids
+    """
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError:
+        return None, []
+
+    try:
+        data = read_json(text)
+    except json.JSONDecodeError:
+        return None, []
+
+    world_state_id = data.get("id")
+    base = data.get("base", [])
+    if isinstance(base, str):
+        base = [base]
+    if not isinstance(base, list):
+        base = []
+
+    return world_state_id, [entry for entry in base if isinstance(entry, str)] + [None]
+

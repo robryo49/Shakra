@@ -2,6 +2,8 @@
   "bg": "#0c0e0b",
   "surface": "#181d16",
   "surface_hover": "#252c22",
+  "surface_checked": "#2f382b",
+  "surface_clicked": "#394434",
   "border": "#050705",
   "text": "#eaeee6",
   "muted": "#a2ab9c",

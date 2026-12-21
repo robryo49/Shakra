@@ -2,7 +2,7 @@ import json
 import re
 from typing import Literal
 
-from shakra.resources.paths import THEMES_DIR
+from ..resources import THEMES_DIR
 
 
 Theme = Literal[
@@ -21,6 +21,8 @@ class Colors:
     bg = "#110c0a"
     surface = "#201714"
     surface_hover = "#30231e"
+    surface_checked = "#3d2c26"
+    surface_clicked = "#4a352e"
     border = "#070504"
     text = "#f2e9df"
     muted = "#b8a594"
