@@ -33,7 +33,7 @@ class HomePage(QWidget):
         self._selectors.addWidget(self._game_folder_selector, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         self._options_file_selector = self._create_path_selector("Options File")
-        self._options_file_selector.pathChanged.connect(self._game_folder_changed)
+        self._options_file_selector.pathChanged.connect(self._options_file_changed)
         self._selectors.addWidget(self._options_file_selector, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         self._feedback_labels = QVBoxLayout()

@@ -1,39 +1,12 @@
 from pathlib import Path
 
 from .paths import RegionPaths
-from .readers import read_region_display_name_file, read_region_properties_file, read_region_world_file, \
+from .readers import (
+    read_region_display_name_file, read_region_properties_file, read_region_world_file,
     read_region_equivalences_file, read_region_meta_properties_file
+)
+from .vanilla import VANILLA_EQUIVALENCES
 from ..core import Room, Shelter, Gate, ExclusiveRoom, HiddenRoom, Redirection, Region, Campaign
-
-CAMPAIGN_REGIONS = {
-    "Yellow": ("SU", "HI", "DS", "GW", "SL", "SH", "UW", "SS", "CC", "SI", "LF", "SB", "MS", "OE", "VS"),
-    "White": ("SU", "HI", "DS", "GW", "SL", "SH", "UW", "SS", "CC", "SI", "LF", "SB", "MS", "OE", "VS"),
-    "Red": ("SU", "HI", "DS", "GW", "SL", "SH", "UW", "SS", "CC", "SI", "LF", "SB", "MS", "VS"),
-    "Inv": ("SU", "HI", "DS", "GW", "SL", "SH", "UW", "SS", "CC", "SI", "LF", "SB", "MS", "VS"),
-    "Gourmand": ("SU", "HI", "DS", "GW", "SL", "SH", "UW", "SS", "CC", "SI", "LF", "SB", "MS", "OE", "VS"),
-    "Artificer": ("SU", "HI", "DS", "GW", "SH", "UW", "SS", "CC", "SI", "LF", "SB", "VS", "LM", "LC"),
-    "Rivulet":	("SU", "HI", "DS", "GW", "SL", "SH", "UW", "CC", "SI", "LF", "SB", "MS", "VS", "RM"),
-    "Spear":	("SU", "HI", "DS", "GW", "SH", "UW", "SS", "CC", "SI", "LF", "SB", "VS", "LM", "DM"),
-    "Saint":	("CC", "GW", "HI", "LF", "SB", "SI", "SL", "SU", "VS", "MS", "HR", "CL", "UG"),
-    "Watcher":     ("HI", "SU", "CC", "SH", "LF", "WARF", "WBLA", "WARD", "WRFA", "WTDB", "WARC", "WVWB", "WARE",
-                    "WMPA", "WPGA", "WRRA", "WARB", "WSKD", "WPTA", "WSKC", "WSKB", "WARG", "WSKA", "WTDA", "WRFB",
-                    "WVWA", "WARA", "WRSA", "WAUA", "WHIR", "WSUR", "WDSR", "WGWR", "WSSR", "WORA")
-}
-
-VANILLA_REGIONS = {
-    'SI', 'GW', 'WTDA', 'WBLA', 'MS', 'DS', 'WPTA', 'WARF', 'WARD', 'UW', 'SH', 'OE', 'LM', 'VS',
-    'SL', 'CL', 'WORA', 'WARG', 'WDSR', 'HI', 'HR', 'WRSA', 'UG', 'DM', 'WARE', 'WSKC', 'WARA',
-    'WSUR', 'WRFA', 'RM', 'LC', 'WRFB', 'WPGA', 'WHIR', 'WTDB', 'SU', 'WMPA', 'WRRA', 'WARB',
-    'WSKB', 'WSKA', 'WVWB', 'LF', 'WSKD', 'WAUA', 'WSSR', 'SB', 'CC', 'WVWA', 'WARC', 'SS', 'WGWR'
-}
-
-
-VANILLA_EQUIVALENCES = {
-    "Artificer": {"LM": "SL"},
-    "Spear": {"LM": "SL"},
-    "Rivulet": {"RM": "SS"},
-    "Saint": {"CL": "SH", "UG": "DS"}
-}
 
 
 def load_region(region_id: str, paths: dict[str, RegionPaths], campaigns: dict[str, Campaign]) -> Region:
@@ -55,7 +28,7 @@ def load_region(region_id: str, paths: dict[str, RegionPaths], campaigns: dict[s
 
     for campaign_id in region_campaigns:
         if campaign := campaigns.get(campaign_id, None):
-            campaign.region_ids.append(region_id)
+            campaign.story_regions.add(region_id)
 
     rooms: dict[str, Room] = {}
     gates: dict[str, Gate] = {}
@@ -82,20 +55,21 @@ def load_region(region_id: str, paths: dict[str, RegionPaths], campaigns: dict[s
     hidden_rooms: list[HiddenRoom] = []
     redirections: list[Redirection] = []
 
-    for campaigns, *values in conditional_links_data:
+    for conditional_link_campaigns, *values in conditional_links_data:
         if values[0] == "EXCLUSIVEROOM":
-            exclusive_room = ExclusiveRoom(campaigns, values[1])
+            exclusive_room = ExclusiveRoom(conditional_link_campaigns, values[1])
             exclusive_rooms.append(exclusive_room)
 
         elif values[0] == "HIDEROOM":
-            hidden_room = HiddenRoom(campaigns, values[1])
+            hidden_room = HiddenRoom(conditional_link_campaigns, values[1])
             hidden_rooms.append(hidden_room)
 
         else:
-            redirection = Redirection(campaigns, values[0], int(values[1]) if values[1].isdigit() else values[1], values[2])
+            redirection = Redirection(conditional_link_campaigns, values[0], int(values[1]) if values[1].isdigit() else values[1], values[2])
             redirections.append(redirection)
 
-    return Region(region_id, region_name, subregions, region_paths, rooms, gates, exclusive_rooms, hidden_rooms, redirections, equivalences)
+    region = Region(region_id, region_name, subregions, region_paths, rooms, gates, exclusive_rooms, hidden_rooms, redirections, equivalences)
+    return region
 
 
 def load_regions(campaigns: dict[str, Campaign], paths: dict[str, RegionPaths]) -> dict[str, Region]:
@@ -120,4 +94,8 @@ def load_regions(campaigns: dict[str, Campaign], paths: dict[str, RegionPaths]) 
                     if other_gate_id == gate_id and other_region_id != region_id:
                         gate.regions.add(other_region_id)
 
+    for campaign in campaigns.values():
+        campaign.create_views(regions)
+
     return regions
+

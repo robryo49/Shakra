@@ -1,61 +1,30 @@
 from pathlib import Path
 from typing import Callable, Optional
 
-from .finders import is_game_folder
-from .loaders import load_region, load_regions
-from .paths import get_local_mods_folder_path, get_workshop_mods_folder_path, RegionPaths
-from .readers import is_modinfo_file, read_modinfo, read_options_file, read_slugbase_file, is_options_file, \
-    is_slugbase_file, read_region_properties_file, read_region_display_name_file, read_region_world_file, \
-    is_world_state_file, read_world_state_file
-from ..core import Mod, Campaign, Region, Room, Shelter, Gate, ExclusiveRoom, HiddenRoom, Redirection, ConditionalLink
-
-
-DEFAULT_WORLD_STATE = (
-    "SU", "HI", "DS", "GW", "SL", "SH", "UW", "SS",
-    "CC", "SI", "LF", "SB", "MS", "OE", "VS",
+from .loaders import load_regions
+from .paths import get_local_mods_folder_path, get_workshop_mods_folder_path, RegionPaths, get_world_folder_path, \
+    get_mod_slugbase_folder_path, get_mod_slugbase_timelines_folder_path
+from .readers import read_modinfo, read_options_file, read_campaign_slugbase_file, read_world_state_file
+from .validators import (
+    is_world_state_file, is_slugbase_file, is_options_file, is_mod_folder,
+    is_region_folder, is_region_room_folder, is_folder, is_game_folder
 )
+from .vanilla import WORLD_STATE_REGIONS
+from ..core import Mod, Campaign
 
-WORLD_STATE_REGIONS = {
-    None: DEFAULT_WORLD_STATE,
-    "White": DEFAULT_WORLD_STATE,
-    "Yellow": DEFAULT_WORLD_STATE,
-    "Red": ("SU", "HI", "DS", "GW", "SL", "SH", "UW", "SS", "CC", "SI", "LF", "SB", "MS", "VS"),
-    "Gourmand": DEFAULT_WORLD_STATE,
-    "Spear": ("SU", "HI", "DS", "GW", "SH", "UW", "SS", "CC", "SI", "LF", "SB", "VS", "LM", "DM"),
-    "Artificer": ("SU", "HI", "DS", "GW", "SH", "UW", "SS", "CC", "SI", "LF", "SB", "VS", "LM", "LC"),
-    "Rivulet": ("SU", "HI", "DS", "GW", "SL", "SH", "UW", "CC", "SI", "LF", "SB", "MS", "VS", "RM"),
-    "Saint": ("CC", "GW", "HI", "LF", "SB", "SI", "SL", "SU", "VS", "MS", "HR", "CL", "UG"),
-    "Inv": DEFAULT_WORLD_STATE,
-    "Sofanthiel": DEFAULT_WORLD_STATE,
-    "Watcher": (
-        "HI", "SU", "CC", "SH", "LF", "WARF", "WBLA",
-        "WARD", "WRFA", "WTDB", "WARC", "WVWB", "WARE", "WMPA", "WPGA", "WRRA", "WARB", "WSKD", "WPTA", "WSKC", "WSKB",
-        "WARG", "WSKA", "WTDA", "WRFB", "WVWA", "WARA", "WRSA", "WAUA", "WHIR", "WSUR", "WDSR", "WGWR", "WSSR", "WORA"
-    )
-}
-
-
-def is_folder(path: Path):
-    return path.is_dir()
-
-def is_file(path: Path):
-    return path.is_file()
 
 def discover_element_in_folder(folder_path: Path, validator: Callable[[Path], bool]) -> Optional[Path]:
-    if folder_path.is_dir():
+    if is_folder(folder_path):
         return next(iter(discover_elements_in_folder(folder_path, validator)), None)
     else:
         return None
 
 def discover_elements_in_folder(folder_path: Path, validator: Callable[[Path], bool]) -> list[Path]:
-    if folder_path.is_dir():
+    if is_folder(folder_path):
         return list(path for path in folder_path.iterdir() if validator(path))
     else:
         return []
 
-
-def is_mod_folder(path: Path) -> bool:
-    return is_modinfo_file(path / "modinfo.json")
 
 def discover_mod_folders_in_folder(path: Path):
     return discover_elements_in_folder(path, is_mod_folder)
@@ -94,16 +63,6 @@ def discover_enabled_mods(installed_mods: dict[str, Mod], options_file) -> dict[
     return mods
 
 
-
-def is_region_folder(path: Path) -> bool:
-    return (
-        is_file(path / "Properties.txt") or
-        is_file(path / "properties.txt") or
-        is_file(path / f"world_{path.stem}.txt") or
-        is_file(path / f"world_{path.stem.upper()}.txt")
-    )
-
-
 def discover_region_folders_in_folder(path: Path) -> list[Path]:
     return discover_elements_in_folder(path, is_region_folder)
 
@@ -116,14 +75,11 @@ def discover_mods_region_folders(mods: dict[str, Mod]) -> list[tuple[str, Path]]
     return folders
 
 def discover_vanilla_region_folders(game_folder: Path):
-    return discover_region_folders_in_folder(game_folder / "RainWorld_Data" / "StreamingAssets" / "world")
+    return discover_region_folders_in_folder(get_world_folder_path(game_folder))
 
 def discover_merged_mods_region_folders(game_folder: Path):
     return discover_region_folders_in_folder(game_folder / "RainWorld_Data" / "StreamingAssets" / "mergedmods" / "world")
 
-
-def is_region_room_folder(path: Path) -> bool:
-    return path.exists() and path.stem.endswith("-rooms")
 
 def discover_region_rooms_folders_in_folder(path: Path) -> list[Path]:
     return discover_elements_in_folder(path, is_region_room_folder)
@@ -137,28 +93,11 @@ def discover_mods_region_rooms_folders(mods: dict[str, Mod]) -> list[tuple[str, 
     return folders
 
 def discover_vanilla_region_rooms_folders(game_folder: Path):
-    return discover_region_rooms_folders_in_folder(game_folder / "RainWorld_Data" / "StreamingAssets" / "world")
+    return discover_region_rooms_folders_in_folder(get_world_folder_path(game_folder))
 
 def discover_merged_mods_region_rooms_folders(game_folder: Path):
     return discover_region_rooms_folders_in_folder(game_folder / "RainWorld_Data" / "StreamingAssets" / "mergedmods" / "world")
 
-
-def update_regions_paths(region_paths: dict[str, RegionPaths], folders: list[Path]):
-    for path in folders:
-        region_id = path.name.upper()
-        if region_id in region_paths:
-            region_paths[region_id].paths.append(path)
-        else:
-            region_paths[region_id] = RegionPaths(region_id.upper(), [path], [])
-
-def update_regions_rooms_paths(region_paths: dict[str, RegionPaths], folders: list[Path]):
-    for path in folders:
-        region_id = path.name.upper().split("-")[0]
-        if region_id in region_paths:
-            region_paths[region_id].room_paths.append(path)
-            region_paths[region_id].room_paths.append(path.parent / "gates")
-        else:
-            region_paths[region_id] = RegionPaths(region_id.upper(), [], [path, path.parent / "gates"])
 
 def get_region_paths(mods: dict[str, Mod], game_folder: Path):
     mod_region_folders: list[tuple[str, Path]] = discover_mods_region_folders(mods)
@@ -179,10 +118,27 @@ def get_region_paths(mods: dict[str, Mod], game_folder: Path):
 
     return region_paths
 
+def update_regions_paths(region_paths: dict[str, RegionPaths], folders: list[Path]):
+    for path in folders:
+        region_id = path.name.upper()
+        if region_id in region_paths:
+            region_paths[region_id].paths.append(path)
+        else:
+            region_paths[region_id] = RegionPaths(region_id.upper(), [path], [])
+
+def update_regions_rooms_paths(region_paths: dict[str, RegionPaths], folders: list[Path]):
+    for path in folders:
+        region_id = path.name.upper().split("-")[0]
+        if region_id in region_paths:
+            region_paths[region_id].room_paths.append(path)
+            region_paths[region_id].room_paths.append(path.parent / "gates")
+        else:
+            region_paths[region_id] = RegionPaths(region_id.upper(), [], [path, path.parent / "gates"])
+
 def discover_regions(campaigns: dict[str, Campaign], mods: dict[str, Mod], game_folder: Path):
     region_paths = get_region_paths(mods, game_folder)
-    return load_regions(campaigns, region_paths)
-
+    regions = load_regions(campaigns, region_paths)
+    return regions
 
 
 def discover_slugbase_files_in_folder(path: Path):
@@ -196,24 +152,24 @@ def discover_vanilla_campaigns(mods: dict[str, Mod]) -> dict[str, Campaign]:
     campaigns = {}
 
     campaigns.update({
-        "Yellow": Campaign("Yellow", "The Monk", True, "SU_C04", list(WORLD_STATE_REGIONS["Yellow"])),
-        "White": Campaign("White", "The Survivor", True, "SU_C04", list(WORLD_STATE_REGIONS["White"])),
-        "Red": Campaign("Red", "The Hunter", True, "LF_H01", list(WORLD_STATE_REGIONS["Red"])),
+        "Yellow": Campaign("Yellow", "The Monk", True, "SU_C04", set(WORLD_STATE_REGIONS["Yellow"])),
+        "White": Campaign("White", "The Survivor", True, "SU_C04", set(WORLD_STATE_REGIONS["White"])),
+        "Red": Campaign("Red", "The Hunter", True, "LF_H01", set(WORLD_STATE_REGIONS["Red"])),
     })
 
     if "moreslugcats" in mods:
         campaigns.update({
-            "Gourmand": Campaign("Gourmand", "The Gourmand", True, "SH_GOR02", list(WORLD_STATE_REGIONS["Gourmand"])),
-            "Artificer": Campaign("Artificer", "The Artificer", True, "GW_A24", list(WORLD_STATE_REGIONS["Artificer"])),
-            "Rivulet": Campaign("Rivulet", "The Rivulet", True, "DS_RIVSTART", list(WORLD_STATE_REGIONS["Rivulet"])),
-            "Spear": Campaign("Spear", "The Spearmaster", True, "GATE_OE_SU", list(WORLD_STATE_REGIONS["Spear"])),
-            "Saint": Campaign("Saint", "The Saint", True, "SI_SAINTINTRO", list(WORLD_STATE_REGIONS["Saint"])),
-            "Inv": Campaign("Inv", "The Inv", False, "SH_E01", list(WORLD_STATE_REGIONS["Sofanthiel"])),
+            "Gourmand": Campaign("Gourmand", "The Gourmand", True, "SH_GOR02", set(WORLD_STATE_REGIONS["Gourmand"])),
+            "Artificer": Campaign("Artificer", "The Artificer", True, "GW_A24", set(WORLD_STATE_REGIONS["Artificer"])),
+            "Rivulet": Campaign("Rivulet", "The Rivulet", True, "DS_RIVSTART", set(WORLD_STATE_REGIONS["Rivulet"])),
+            "Spear": Campaign("Spear", "The Spearmaster", True, "GATE_OE_SU", set(WORLD_STATE_REGIONS["Spear"])),
+            "Saint": Campaign("Saint", "The Saint", True, "SI_SAINTINTRO", set(WORLD_STATE_REGIONS["Saint"])),
+            "Inv": Campaign("Inv", "The Inv", False, "SH_E01", set(WORLD_STATE_REGIONS["Sofanthiel"])),
         })
 
     if "watcher" in mods:
         campaigns.update({
-            "Watcher": Campaign("Watcher", "The Watcher", True, "HI_W14", list(WORLD_STATE_REGIONS["Watcher"]))
+            "Watcher": Campaign("Watcher", "The Watcher", True, "HI_W14", set(WORLD_STATE_REGIONS["Watcher"]))
         })
 
     return campaigns
@@ -226,17 +182,17 @@ def discover_mod_campaigns(mods: dict[str, Mod]) -> dict[str, Campaign]:
         world_state_regions[world_state] = tuple(regions)
 
     for mod in sorted(mods.values(), key= lambda m: m.load_order):
-        for path in discover_world_state_files_in_folder(mod.path / "slugbase" / "timelines"):
+        for path in discover_world_state_files_in_folder(get_mod_slugbase_timelines_folder_path(mod.path)):
             timeline_id, base = read_world_state_file(path)
 
-            for b in base:
+            for b in base + [None]:
                 if b in world_state_regions:
                     world_state_regions[timeline_id] = world_state_regions[b]
                     break
 
     for mod in sorted(mods.values(), key= lambda m: m.load_order):
-        for path in discover_slugbase_files_in_folder(mod.path / "slugbase"):
-            campaign_id, campaign_name, campaign_description, starting_room, world_state, story_regions = read_slugbase_file(path)
+        for path in discover_slugbase_files_in_folder(get_mod_slugbase_folder_path(mod.path)):
+            campaign_id, campaign_name, campaign_description, starting_room, world_state, story_regions = read_campaign_slugbase_file(path)
 
             regions: set[str] = set(world_state_regions.get(world_state, world_state_regions[None]))
 
@@ -246,7 +202,7 @@ def discover_mod_campaigns(mods: dict[str, Mod]) -> dict[str, Campaign]:
 
                 regions: set[str] = regions.union(added).difference(removed)
 
-            campaign = Campaign(campaign_id, campaign_name, True, starting_room or "SU_C04", list(regions))
+            campaign = Campaign(campaign_id, campaign_name, True, starting_room or "SU_C04", regions)
             campaigns[campaign_id] = campaign
 
     return campaigns

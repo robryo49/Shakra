@@ -1,10 +1,12 @@
 from pathlib import Path
+from typing import Optional
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QWidget, QHBoxLayout, QFrame, QVBoxLayout, QPushButton
 
 from ..widgets import QVerticalList, QSelectableVerticalList, ListItemStatus
+from ..widgets.vertical_list_menu import QVerticalListMenu
 from ...core import Mod, Campaign, Region
 from ...resources import discover_campaigns, discover_regions
 
@@ -28,11 +30,17 @@ class GenerationPage(QWidget):
             "Generate All": (lambda i, s: len(i) > 0, lambda s: print(s))
         })
         self._campaigns_list.setMaximumWidth(384)
+        self._campaigns_list.selectionChanged.connect(lambda s, i: self._campaign_selected(i))
         self._frames_layout.addWidget(self._campaigns_list)
 
-        self._regions_list = QVerticalList("Regions", "No campaign selected")
-        self._regions_list.setMaximumWidth(384)
-        self._frames_layout.addWidget(self._regions_list)
+        self._regions_list_menu = QVerticalListMenu("Regions", "No campaign selected",
+            lambda title: QSelectableVerticalList(title, "No region in the selected campaign", {
+                "Generate Selected": (lambda i, s: len(s) >= 1, lambda s: print(s)),
+                "Generate All": (lambda i, s: len(i) > 0, lambda s: print(s))
+            })
+        )
+        self._regions_list_menu.setMaximumWidth(384)
+        self._frames_layout.addWidget(self._regions_list_menu)
 
         self._details_frame= QFrame()
         self._details_frame.setObjectName("frame")
@@ -72,37 +80,6 @@ class GenerationPage(QWidget):
     def _discover_regions(self):
         self._regions = discover_regions(self._campaigns, self._mods, self._game_folder)
 
-        for campaign_id, campaign in self._campaigns.items():
-            regions = campaign.region_ids
-            starting_room = campaign.starting_room
-
-            starting_region = starting_room.split("_")[0] if not starting_room.startswith("GATE") else None
-            if not starting_region:
-                for r in regions:
-                    if starting_room in self._regions[r].rooms:
-                        starting_region = r
-
-            if not starting_region:
-                continue
-
-            queue = [(starting_region, starting_room)]
-            visited = set()
-
-            while queue:
-                region_id, room = queue.pop(0)
-
-                if region_id in visited:
-                    continue
-
-                visited.add(region_id)
-                region = self._regions[region_id]
-
-                connected_regions = region.get_connected_regions(room, campaign)
-                for connected, room in connected_regions:
-                    queue.append((connected, room))
-
-            campaign.region_ids = list(visited)
-
     def _discover_campaigns(self):
         self._campaigns = discover_campaigns(self._mods)
 
@@ -113,3 +90,6 @@ class GenerationPage(QWidget):
                 ListItemStatus("Not Generated", "red")
             )
 
+    def _campaign_selected(self, campaign: Optional[Campaign]):
+        if campaign:
+            print(campaign.id)

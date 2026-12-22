@@ -2,27 +2,24 @@ from typing import Any, Optional, Callable
 
 from PyQt6.QtCore import pyqtSignal, Qt
 from PyQt6.QtGui import QCursor
-from PyQt6.QtWidgets import QPushButton, QWidget, QHBoxLayout, QLabel, QButtonGroup, QApplication
+from PyQt6.QtWidgets import QPushButton, QHBoxLayout, QLabel, QApplication
 
 from .vertical_list import QVerticalList, ListItemStatus
 
 
 class QSelectableVerticalList(QVerticalList):
-    selectionChanged = pyqtSignal(set, arguments=[])
+    selectionChanged = pyqtSignal(set, object)
 
     def __init__(self, title: str, empty_list_message: str="Nothing to show",
-                 footer_actions: Optional[dict[str, Callable | tuple[Callable, Callable]]] = None):
+                 footer_actions: Optional[dict[str, Callable | tuple[Callable, Callable]]] = None,
+                 multi_select: bool = True):
         super().__init__(
             title, empty_list_message,
             {action_name: (action[1] if isinstance(action, tuple) else action)
              for action_name, action in footer_actions.items()} if footer_actions else None
         )
 
-        self._allow_multi_select = True
-
-        self._button_group = QButtonGroup()
-        self._button_group.setExclusive(False)
-        self._button_group.buttonToggled.connect(self._item_selected)
+        self._allow_multi_select = multi_select
 
         self._items: dict[Any, QSelectableVerticalList.Row] = {}
         self._selected_items: set[Any] = set()
@@ -38,52 +35,70 @@ class QSelectableVerticalList(QVerticalList):
         super().add_item(item, name, status)
 
         row = self._items[item]
-        self._button_group.addButton(row)
+        row.toggled.connect(lambda checked, r=row: self._row_toggled(r, checked))
         self._check_actions_conditions()
 
     def remove_item(self, item: Any):
-        if item in self._items:
-            self._button_group.removeButton(self._items[item])
-
         super().remove_item(item)
+        self._check_selection_change()
+        self._check_actions_conditions()
+
+    def remove_all(self):
+        super().remove_all()
+        self._check_selection_change()
+        self._check_actions_conditions()
+
+    def clear_selection(self):
+        self._set_rows_checked(self._get_selected_buttons(), False)
+        self._check_selection_change()
         self._check_actions_conditions()
 
     def selected_items(self):
-        return self._selected_items
+        return set(self._selected_items)
 
     def last_selected_item(self):
         return self._last_selected
 
     def _get_selected_items(self) -> set[Any]:
-        return set(item for item, button in self._items.items() if button.isChecked())
+        return set(item for item, row in self._items.items() if row.isChecked())
 
-    def _check_selection_change(self):
+    def _get_selected_buttons(self) -> set[Row]:
+        return set(row for row in self._items.values() if row.isChecked())
+
+    def _check_selection_change(self, new_item: Any = None):
         new = self._get_selected_items()
         if new != self._selected_items:
             self._selected_items = new
-            self._selection_changed()
-
-    def _selection_changed(self):
-        self.selectionChanged.emit(self._selected_items)
-        self._check_actions_conditions()
+            self.selectionChanged.emit(set(self._selected_items), new_item)
+            self._check_actions_conditions()
 
     def _check_actions_conditions(self):
         for action_name, condition in self._footer_actions_conditions.items():
             self.set_action_hidden(action_name, not condition(self._items, self._selected_items))
 
+    def _is_multi_select_click(self) -> bool:
+        if not self._allow_multi_select:
+            return False
+        modifiers = QApplication.keyboardModifiers()
+        return bool(modifiers & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier))
 
-    def _item_selected(self, item: Row):
-        if not item.isChecked() or (QApplication.keyboardModifiers() & QApplication.keyboardModifiers().ShiftModifier):
-            self._check_selection_change()
-            return
+    def _set_rows_checked(self, rows, checked: bool):
+        for row in rows:
+            row.blockSignals(True)
+            row.setChecked(checked)
+            row.blockSignals(False)
 
-        for i, row in self._items.items():
-            if row is not item:
-                row.setChecked(False)
-            else:
-                self._last_selected = i
+    def _row_toggled(self, row: Row, checked: bool):
+        item = next((item for item, r in self._items.items() if r is row), None)
 
-        self._check_selection_change()
+        if checked:
+            self._last_selected = item
+
+            if not self._is_multi_select_click():
+                others = set(r for r in self._items.values() if r is not row and r.isChecked())
+                self._set_rows_checked(others, False)
+
+        self._check_selection_change(item if checked else None)
 
     def __len__(self):
         return len(self._items)

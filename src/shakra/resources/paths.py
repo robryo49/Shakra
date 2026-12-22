@@ -20,11 +20,28 @@ def get_local_mods_folder_path(game_folder: Path):
 def get_workshop_mods_folder_path(game_folder: Path):
     return game_folder.parent.parent / "workshop" / "content" / RAIN_WORLD_APP_ID
 
+def get_world_folder_path(game_folder: Path):
+    return game_folder / "RainWorld_Data" / "StreamingAssets" / "world"
+
 def get_mod_world_folder_path(mod_path: Path):
     return mod_path / "world"
 
 def get_mod_slugbase_folder_path(mod_path: Path):
     return mod_path / "slugbase"
+
+def get_mod_slugbase_timelines_folder_path(mod_path: Path):
+    return mod_path / "slugbase" / "timelines"
+
+def get_lowercase(path: Path):
+    return path.with_name(path.name.lower())
+
+def get_first(roots: list[Path], path: Path):
+    for root in roots:
+        if (root / path).exists():
+            return root / path
+        elif (root / get_lowercase(path)).exists():
+            return root / get_lowercase(path)
+    return None
 
 
 @dataclass
@@ -34,35 +51,7 @@ class RegionPaths:
     room_paths: list[Path]
 
     def get_first_path(self, path: Path) -> Optional[Path]:
-        for root in self.paths:
-            if (root / path).exists():
-                return root / path
-            elif (root / path.with_name(path.name.lower())).exists():
-                return root / path
-        return None
-
-    def get_all_paths(self, path: Path) -> list[Path]:
-        paths = []
-        for root in self.paths:
-            if (root / path).exists():
-                paths.append(root / path)
-            elif (root / path.with_name(path.name.lower())).exists():
-                paths.append(root / path)
-        return paths
+        return get_first(self.paths, path)
 
     def get_first_room_path(self, path: Path) -> Optional[Path]:
-        for root in self.room_paths:
-            if (root / path).exists():
-                return root / path
-            elif (root / path.with_name(path.name.lower())).exists():
-                return root / path
-        return None
-
-    def get_all_room_paths(self, path: Path) -> list[Path]:
-        paths = []
-        for root in self.room_paths:
-            if (root / path).exists():
-                paths.append(root / path)
-            elif (root / path.with_name(path.name.lower())).exists():
-                paths.append(root / path)
-        return paths
+        return get_first(self.room_paths, path)

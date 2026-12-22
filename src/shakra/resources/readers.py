@@ -10,60 +10,6 @@ def read_json(text: str):
     return cast(dict, json_repair.loads(text))
 
 
-def is_modinfo_file(path: Path):
-    return path.is_file() and path.name == "modinfo.json"
-
-def read_modinfo(path: Path) -> tuple[str, str]:
-    """
-    reads modinfo.json
-    :param path: path to "modifo.json"
-    :return: mod_id, mod_name
-    """
-    try:
-        text = path.read_text(encoding="utf-8-sig")
-    except OSError:
-        return path.parent.stem, path.parent.stem
-
-    try:
-        data = read_json(text)
-        mod_id = data["id"]
-        mod_name = data["name"]
-
-        return mod_id, mod_name
-
-    except json.JSONDecodeError:
-         return path.parent.stem, path.parent.stem
-
-
-def is_slugbase_file(path: Path):
-    return path.is_file() and path.suffix == ".json"
-
-def read_slugbase_file(path: Path):
-    try:
-        text = path.read_text(encoding="utf-8-sig")
-    except OSError:
-        return None, None, None, None, None, None
-
-    try:
-        data = read_json(text)
-        campaign_id: Optional[str] = data.get("id")
-        campaign_name: Optional[str] = data.get("name", campaign_id)
-        campaign_description: Optional[str] = data.get("description", None)
-
-        features = data.get("features", {})
-        start_room: Optional[str] = features.get("start_room", None)
-        world_state: Optional[str] = features.get("world_state", None)
-        story_regions: Optional[list[str]] = features.get("story_regions", [])
-
-        return campaign_id, campaign_name, campaign_description, start_room, world_state, story_regions
-
-    except json.JSONDecodeError:
-        return None, None, None, None, None, None
-
-
-def is_options_file(path: Path):
-    return path.is_file() and path.name == "options"
-
 def read_options_file(path: Path) -> list[str]:
     """
     reads options
@@ -90,19 +36,65 @@ def read_options_file(path: Path) -> list[str]:
 
     return mod_ids
 
+def read_modinfo(path: Path) -> tuple[str, str]:
+    """
+    reads modinfo.json
+    :param path: path to "modifo.json"
+    :return: mod_id, mod_name
+    """
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError:
+        return path.parent.stem, path.parent.stem
 
+    try:
+        data = read_json(text)
+        mod_id = data["id"]
+        mod_name = data["name"]
 
-def read_region_properties_file(path: Path):
+        return mod_id, mod_name
+
+    except json.JSONDecodeError:
+         return path.parent.stem, path.parent.stem
+
+def read_campaign_slugbase_file(path: Path):
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError:
+        return None, None, None, None, None, None
+
+    try:
+        data = read_json(text)
+        campaign_id: Optional[str] = data.get("id")
+        campaign_name: Optional[str] = data.get("name", campaign_id)
+        campaign_description: Optional[str] = data.get("description", None)
+
+        features = data.get("features", {})
+        start_room: Optional[str] = features.get("start_room", None)
+        world_state: Optional[str] = features.get("world_state", None)
+        story_regions: Optional[list[str]] = features.get("story_regions", [])
+
+        return campaign_id, campaign_name, campaign_description, start_room, world_state, story_regions
+
+    except json.JSONDecodeError:
+        return None, None, None, None, None, None
+
+def read_region_properties_file(path: Optional[Path]):
     """
     reads properties.txt
     :param path: path to xx/properties.txt
     :return: subregions: list[subregion name], broken_shelters: list[tuple[slugcat, room]]
     """
-    if not path.exists():
-        path = path.parent / path.name.lower()
-
     subregions: list[str] = []
     broken_shelters: list[tuple[str, str]] = []
+
+    if path is None:
+        return subregions, broken_shelters
+    if not path.exists():
+        path = path.parent / path.name.lower()
+    if not path.exists():
+        return subregions, broken_shelters
+
 
     try:
         text = path.read_text(encoding="utf-8-sig")
@@ -120,26 +112,35 @@ def read_region_properties_file(path: Path):
 
     return subregions, broken_shelters
 
-def read_region_display_name_file(path: Path):
+def read_region_display_name_file(path: Optional[Path]):
     """
     reads displayname.txt
     :param path: path to xx/displayname.txt
     :return: name: str
     """
+    if path is None:
+        return None
     if not path.exists():
-        path = path.with_name(path.name.lower())
+        path = path.parent / path.name.lower()
+    if not path.exists():
+        return path.parent.name
 
     try:
         return path.read_text(encoding="utf-8-sig").removesuffix("\n")
     except OSError:
         return path.parent.name
 
-def read_region_map_file(path: Path):
-    if not path.exists():
-        path = path.parent / path.name.lower()
+def read_region_map_file(path: Optional[Path]):
 
     rooms = {}
     connections = []
+
+    if path is None:
+        return rooms, connections
+    if not path.exists():
+        path = path.parent / path.name.lower()
+    if not path.exists():
+        return rooms, connections
 
     try:
         text = path.read_text(encoding="utf-8-sig")
@@ -156,8 +157,16 @@ def read_region_map_file(path: Path):
             rooms[property_name] = tuple(fields[1].split("><")[:6])
     return rooms, connections
 
-def read_region_equivalences_file(path: Path) -> dict[str, str]:
+def read_region_equivalences_file(path: Optional[Path]) -> dict[str, str]:
     result: dict[str, str] = {}
+
+    if path is None:
+        return result
+    if not path.exists():
+        path = path.parent / path.name.lower()
+    if not path.exists():
+        return result
+
     try:
         text = path.read_text(encoding="utf-8-sig")
     except OSError:
@@ -175,7 +184,7 @@ def read_region_equivalences_file(path: Path) -> dict[str, str]:
             result[slugcat.strip()] = base.strip().upper()
     return result
 
-def read_region_meta_properties_file(path: Path, campaigns: list[str]) -> set[str]:
+def read_region_meta_properties_file(path: Optional[Path], campaigns: list[str]) -> set[str]:
     """
     reads MetaProperties.txt
     :param path: path to xx/MetaProperties.txt
@@ -184,8 +193,12 @@ def read_region_meta_properties_file(path: Path, campaigns: list[str]) -> set[st
     """
     result: set[str] = set()
 
+    if path is None:
+        return result
     if not path.exists():
         path = path.parent / path.name.lower()
+    if not path.exists():
+        return result
 
     try:
         text = path.read_text(encoding="utf-8-sig")
@@ -218,12 +231,16 @@ def read_region_meta_properties_file(path: Path, campaigns: list[str]) -> set[st
 
     return result
 
-def read_region_world_file(path: Path) -> tuple[dict[str, tuple], list[tuple]]:
-    if not path.exists():
-        path = path.parent / path.name.lower()
-
+def read_region_world_file(path: Optional[Path]) -> tuple[dict[str, tuple], list[tuple]]:
     rooms_connections = {}
     conditional_links = []
+
+    if path is None:
+        return rooms_connections, conditional_links
+    if not path.exists():
+        path = path.parent / path.name.lower()
+    if not path.exists():
+        return rooms_connections, conditional_links
 
     try:
         text = path.read_text(encoding="utf-8-sig")
@@ -243,13 +260,13 @@ def read_region_world_file(path: Path) -> tuple[dict[str, tuple], list[tuple]]:
             if line.startswith("{"):
                 line = line.split("}")[-1]
 
-            fields = line.split(" : ")
+            fields = line.split(":")
 
-            room = fields[0]
-            connected_rooms = []  if len(fields) < 2 else fields[1].split(", ")
-            room_tags = [] if len(fields) < 3 else fields[2].split(", ")
+            room = fields[0].strip()
+            connected_rooms = []  if len(fields) < 2 else fields[1].split(",")
+            room_tags = [] if len(fields) < 3 else fields[2].split(",")
 
-            rooms_connections[room] = (connected_rooms, room_tags)
+            rooms_connections[room] = (list(r.strip() for r in connected_rooms), list(t.strip() for t in room_tags))
 
     except ValueError:
         pass
@@ -274,10 +291,6 @@ def read_region_world_file(path: Path) -> tuple[dict[str, tuple], list[tuple]]:
 
     return rooms_connections, conditional_links
 
-
-def is_world_state_file(path: Path):
-    return path.is_file() and path.suffix == ".json" and path.parent.name.lower() == "timelines"
-
 def read_world_state_file(path: Path) -> tuple[Optional[str], list[Optional[str]]]:
     """
     reads a SlugBase timeline file (slugbase/timelines/xx.json)
@@ -301,5 +314,5 @@ def read_world_state_file(path: Path) -> tuple[Optional[str], list[Optional[str]
     if not isinstance(base, list):
         base = []
 
-    return world_state_id, [entry for entry in base if isinstance(entry, str)] + [None]
+    return world_state_id, [entry for entry in base if isinstance(entry, str)]
 

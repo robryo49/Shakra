@@ -69,6 +69,7 @@ class QVerticalList(QFrame):
             b.setHidden(value)
 
     def _item_list_modified(self):
+        self._scroll_area.takeWidget()
         if self._items:
             self._scroll_area.setWidget(self._list)
         else:
@@ -85,6 +86,7 @@ class QVerticalList(QFrame):
         row = self._items.pop(item, None)
         if row:
             self._list_layout.removeWidget(row)
+            row.deleteLater()
         self._item_list_modified()
 
     def remove_all(self):
@@ -92,6 +94,7 @@ class QVerticalList(QFrame):
             row = self._items.pop(item, None)
             if row:
                 self._list_layout.removeWidget(row)
+                row.deleteLater()
         self._item_list_modified()
 
     def set_item_status(self, item: Any, status: ListItemStatus):
