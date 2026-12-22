@@ -21,14 +21,12 @@ def steam_root_candidates() -> list[Path]:
             roots.append(Path(program_files) / "Steam")
     return roots
 
-
 def game_folder_candidates() -> list[Path]:
     candidates = []
     for root in steam_root_candidates():
         candidates.append(root / "steamapps" / "common" / "Rain World")
         candidates.append(root / "SteamApps" / "common" / "Rain World")
     return candidates
-
 
 def options_file_candidates() -> list[Path]:
     home = Path.home()

@@ -72,37 +72,6 @@ class GenerationPage(QWidget):
     def _discover_regions(self):
         self._regions = discover_regions(self._campaigns, self._mods, self._game_folder)
 
-        for campaign_id, campaign in self._campaigns.items():
-            regions = campaign.region_ids
-            starting_room = campaign.starting_room
-
-            starting_region = starting_room.split("_")[0] if not starting_room.startswith("GATE") else None
-            if not starting_region:
-                for r in regions:
-                    if starting_room in self._regions[r].rooms:
-                        starting_region = r
-
-            if not starting_region:
-                continue
-
-            queue = [(starting_region, starting_room)]
-            visited = set()
-
-            while queue:
-                region_id, room = queue.pop(0)
-
-                if region_id in visited:
-                    continue
-
-                visited.add(region_id)
-                region = self._regions[region_id]
-
-                connected_regions = region.get_connected_regions(room, campaign)
-                for connected, room in connected_regions:
-                    queue.append((connected, room))
-
-            campaign.region_ids = list(visited)
-
     def _discover_campaigns(self):
         self._campaigns = discover_campaigns(self._mods)
 

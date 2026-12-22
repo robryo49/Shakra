@@ -2,7 +2,7 @@ from typing import Any, Optional, Callable
 
 from PyQt6.QtCore import pyqtSignal, Qt
 from PyQt6.QtGui import QCursor
-from PyQt6.QtWidgets import QPushButton, QWidget, QHBoxLayout, QLabel, QButtonGroup, QApplication
+from PyQt6.QtWidgets import QPushButton, QHBoxLayout, QLabel, QButtonGroup, QApplication
 
 from .vertical_list import QVerticalList, ListItemStatus
 
@@ -11,14 +11,15 @@ class QSelectableVerticalList(QVerticalList):
     selectionChanged = pyqtSignal(set, arguments=[])
 
     def __init__(self, title: str, empty_list_message: str="Nothing to show",
-                 footer_actions: Optional[dict[str, Callable | tuple[Callable, Callable]]] = None):
+                 footer_actions: Optional[dict[str, Callable | tuple[Callable, Callable]]] = None,
+                 multi_select: bool = True):
         super().__init__(
             title, empty_list_message,
             {action_name: (action[1] if isinstance(action, tuple) else action)
              for action_name, action in footer_actions.items()} if footer_actions else None
         )
 
-        self._allow_multi_select = True
+        self._allow_multi_select = multi_select
 
         self._button_group = QButtonGroup()
         self._button_group.setExclusive(False)
@@ -46,6 +47,15 @@ class QSelectableVerticalList(QVerticalList):
             self._button_group.removeButton(self._items[item])
 
         super().remove_item(item)
+        self._check_selection_change()
+        self._check_actions_conditions()
+
+    def remove_all(self):
+        for button in self._button_group.buttons():
+            self._button_group.removeButton(button)
+
+        super().remove_all()
+        self._check_selection_change()
         self._check_actions_conditions()
 
     def selected_items(self):

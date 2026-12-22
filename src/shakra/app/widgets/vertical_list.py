@@ -85,6 +85,7 @@ class QVerticalList(QFrame):
         row = self._items.pop(item, None)
         if row:
             self._list_layout.removeWidget(row)
+            row.deleteLater()
         self._item_list_modified()
 
     def remove_all(self):
@@ -92,6 +93,7 @@ class QVerticalList(QFrame):
             row = self._items.pop(item, None)
             if row:
                 self._list_layout.removeWidget(row)
+                row.deleteLater()
         self._item_list_modified()
 
     def set_item_status(self, item: Any, status: ListItemStatus):

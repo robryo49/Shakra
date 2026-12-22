@@ -29,9 +29,6 @@ class Gate(Room):
     def is_gate(self):
         return True
 
-    def get_connected_regions(self, campaign: Campaign):
-        return self.regions.union(campaign.region_ids)
-
 @dataclass
 class Shelter(Room):
     def is_shelter(self):
