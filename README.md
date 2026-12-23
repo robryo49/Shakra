@@ -37,7 +37,7 @@ Shakra is in early development. Version 1.0 will come when every planned feature
 
 ### World map
 
-- [ ] Find all regions reachable from a campaign
+- [x] Find all regions reachable from a campaign
 - [ ] Place regions and gate connections on a world map
 - [ ] Export a detailed world map and a simple menu map
 
