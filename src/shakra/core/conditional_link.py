@@ -21,3 +21,13 @@ class Redirection(ConditionalLink):
     source: str
     old: str | int
     new: str
+
+
+@dataclass
+class RoomTeleportConnection(ConditionalLink):
+    source_room: str
+    source_region: str
+    target_room: str
+    target_region: str
+
+

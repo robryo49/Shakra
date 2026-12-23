@@ -130,8 +130,7 @@ class GenerationPage(QWidget):
 
             views = sorted(campaign.region_views.values(), key=lambda v: v.region.id)
             for view in views:
-                region = view.region
-                item_name = f"({region.id}) {region.name}"
+                item_name = f"({view.id}) {view.name}"
                 item_status = ListItemStatus("Not Generated", "red")
                 region_list.add_item(view, item_name, item_status)
 

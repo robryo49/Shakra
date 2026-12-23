@@ -1,3 +1,8 @@
+from typing import Literal
+
+from ..core import RoomTeleportConnection
+
+ALL_CAMPAIGNS: Literal["ALL_CAMPAIGNS"] = "ALL_CAMPAIGNS"
 
 DEFAULT_WORLD_STATE = (
     "SU", "HI", "DS", "GW", "SL", "SH", "UW", "SS",
@@ -29,3 +34,8 @@ VANILLA_EQUIVALENCES = {
     "Rivulet": {"RM": "SS"},
     "Saint": {"CL": "SH", "UG": "DS"}
 }
+
+TELEPORTS = (
+    RoomTeleportConnection(["Saint"], "SB_E05SAINT", "SB", "HR_C01", "HR"),
+    RoomTeleportConnection([ALL_CAMPAIGNS], "OE_CAVE03", "OE", "OE_PUMP01", "OE"),
+)

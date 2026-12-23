@@ -35,12 +35,24 @@ def is_mod_folder(path: Optional[Path]) -> bool:
     return path is not None and is_modinfo_file(path / "modinfo.json")
 
 def is_region_folder(path: Path) -> bool:
-    return (
-            is_file(path / "Properties.txt") or
-            is_file(path / "properties.txt") or
-            is_file(path / f"world_{path.stem}.txt") or
-            is_file(path / f"world_{path.stem.upper()}.txt")
-    )
+    if not is_folder(path):
+        return False
+
+    folder_name = path.name.lower()
+    if folder_name.endswith("-rooms"):
+        return False
+
+    for file in path.iterdir():
+        if not file.is_file():
+            continue
+        name = file.name.lower()
+        if name == "properties.txt":
+            return True
+        if name.startswith("properties-") and name.endswith(".txt"):
+            return True
+        if name == f"world_{folder_name}.txt":
+            return True
+    return False
 
 def is_region_room_folder(path: Path) -> bool:
     return is_folder(path) and path.stem.endswith("-rooms")

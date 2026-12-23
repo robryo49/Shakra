@@ -13,7 +13,7 @@ class Campaign:
         self.reachable_regions: set[str] = set()
         self.region_views: dict[str, Region.View] = {}
 
-        self.connections: dict[str, tuple[str, str]] = {}
+        self.connections: list[tuple[str, str, str, str]] = []
 
     def create_views(self, regions: dict[str, Region]):
         if self.starting_room.startswith("GATE"):
@@ -42,10 +42,9 @@ class Campaign:
             view = region.create_view(self, room)
             self.region_views[region_id] = view
 
-            connected_regions = view.get_connected_regions_with_gates()
-            for gate_id, connected_region_id in connected_regions:
-                self.connections[gate_id] = (region_id, connected_region_id)
-                queue.append((gate_id, connected_region_id))
+            for source_room, target_room, connected_region_id in view.region_connections:
+                self.connections.append((source_room, region_id, target_room, connected_region_id))
+                queue.append((target_room, connected_region_id))
 
         self.reachable_regions = visited
 

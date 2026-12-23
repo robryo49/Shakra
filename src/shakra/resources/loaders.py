@@ -5,14 +5,19 @@ from .readers import (
     read_region_display_name_file, read_region_properties_file, read_region_world_file,
     read_region_equivalences_file, read_region_meta_properties_file
 )
-from .vanilla import VANILLA_EQUIVALENCES
-from ..core import Room, Shelter, Gate, ExclusiveRoom, HiddenRoom, Redirection, Region, Campaign
+from .vanilla import VANILLA_EQUIVALENCES, TELEPORTS, ALL_CAMPAIGNS
+from ..core import Room, Shelter, Gate, ExclusiveRoom, HiddenRoom, Redirection, Region, Campaign, RoomTeleportConnection
 
 
 def load_region(region_id: str, paths: dict[str, RegionPaths], campaigns: dict[str, Campaign]) -> Region:
     region_paths = paths[region_id]
 
     display_name_path = region_paths.get_first_path(Path("DisplayName.txt"))
+    campaign_specific_display_name_paths = {}
+    for campaign_id in campaigns:
+        if path := region_paths.get_first_path(Path(f"DisplayName-{campaign_id.lower()}.txt")):
+            campaign_specific_display_name_paths[campaign_id] = path
+
     properties_path = region_paths.get_first_path(Path("Properties.txt"))
     world_xx_path = region_paths.get_first_path(Path(f"world_{region_id.upper()}.txt"))
 
@@ -20,6 +25,7 @@ def load_region(region_id: str, paths: dict[str, RegionPaths], campaigns: dict[s
     meta_properties_path = region_paths.get_first_path(Path("MetaProperties.txt"))
 
     region_name = read_region_display_name_file(display_name_path)
+    campaign_specific_names = {campaign_id: read_region_display_name_file(path) for campaign_id, path in campaign_specific_display_name_paths.items()}
 
     subregions, broken_shelters = read_region_properties_file(properties_path)
 
@@ -68,7 +74,17 @@ def load_region(region_id: str, paths: dict[str, RegionPaths], campaigns: dict[s
             redirection = Redirection(conditional_link_campaigns, values[0], int(values[1]) if values[1].isdigit() else values[1], values[2])
             redirections.append(redirection)
 
-    region = Region(region_id, region_name, subregions, region_paths, rooms, gates, exclusive_rooms, hidden_rooms, redirections, equivalences)
+    teleports: list[RoomTeleportConnection] = []
+    for teleport in TELEPORTS:
+        if teleport.source_region != region_id:
+            continue
+        elif ALL_CAMPAIGNS in teleport.campaigns:
+            teleport_campaigns = list(campaigns.keys())
+        else:
+            teleport_campaigns = list(teleport.campaigns)
+        teleports.append(RoomTeleportConnection(teleport_campaigns, teleport.source_room, teleport.source_region, teleport.target_room, teleport.target_region))
+
+    region = Region(region_id, region_name, campaign_specific_names, subregions, region_paths, rooms, gates, exclusive_rooms, hidden_rooms, redirections, teleports, equivalences)
     return region
 
 
