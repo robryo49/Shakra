@@ -210,5 +210,5 @@ def discover_mod_campaigns(mods: dict[str, Mod]) -> dict[str, Campaign]:
 def discover_campaigns(mods: dict[str, Mod]) -> dict[str, Campaign]:
     vanilla_campaigns = discover_vanilla_campaigns(mods)
     mod_campaigns = discover_mod_campaigns(mods)
-    campaigns = vanilla_campaigns |mod_campaigns
+    campaigns = vanilla_campaigns | mod_campaigns
     return campaigns

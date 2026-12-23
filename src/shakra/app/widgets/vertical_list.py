@@ -64,6 +64,9 @@ class QVerticalList(QFrame):
 
         self._items: dict[Any, QVerticalList.Row] = {}
 
+    def set_empty_list_label(self, text: str):
+        self._empty_list_label.setText(text)
+
     def set_action_hidden(self, action_name: str, value: bool):
         if b:= self._footer_buttons.get(action_name, None):
             b.setHidden(value)
