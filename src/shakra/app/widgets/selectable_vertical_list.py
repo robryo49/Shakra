@@ -50,6 +50,7 @@ class QSelectableVerticalList(QVerticalList):
 
     def clear_selection(self):
         self._set_rows_checked(self._get_selected_buttons(), False)
+        self._last_selected = None
         self._check_selection_change()
         self._check_actions_conditions()
 

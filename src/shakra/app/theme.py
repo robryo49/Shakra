@@ -19,6 +19,7 @@ Theme = Literal[
 
 class Colors:
     bg = "#110c0a"
+    surface_dark = "#160f0d"
     surface = "#201714"
     surface_hover = "#30231e"
     surface_checked = "#3d2c26"
