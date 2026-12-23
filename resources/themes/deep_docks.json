@@ -1,5 +1,6 @@
 {
   "bg": "#120c09",
+  "surface_dark": "#170f0b",
   "surface": "#211610",
   "surface_hover": "#302018",
   "surface_checked": "#3e291f",

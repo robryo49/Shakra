@@ -1,6 +1,7 @@
 /*
 colors:
 bg
+surface_dark
 surface
 surface_hover
 surface_checked
@@ -28,6 +29,11 @@ QMainWindow, QDialog {
 QFrame#frame {
     background-color: @surface;
     border-radius: 20px;
+}
+
+QFrame#dark-frame {
+    background-color: @surface_dark;
+    border-radius: 12px;
 }
 
 QFrame#vertical-list-header{
@@ -64,7 +70,7 @@ QScrollBar::sub-line:vertical {
 }
 
 QWidget#vertical-list-scroll-area {
-    background-color: @bg;
+    background-color: @surface_dark;
     border-radius: 12px;
 }
 QWidget#vertical-list-scroll-widget {
@@ -125,6 +131,10 @@ QLabel#vertical-list-empty-label {
     background-color: transparent;
 }
 
+QLabel#map-display {
+    background-color: @surface_dark;
+    border-radius: 12px;
+}
 
 QLineEdit#path-selector {
     background-color: transparent;
